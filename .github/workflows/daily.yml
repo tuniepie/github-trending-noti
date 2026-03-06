@@ -1,0 +1,39 @@
+name: Daily GitHub Trending
+
+on:
+  schedule:
+    # 8:00 AM Vietnam time (UTC+7 = 01:00 UTC)
+    - cron: "0 1 * * *"
+  workflow_dispatch: # manual trigger from GitHub UI
+  push:
+    branches: [main]
+    paths:
+      - "src/**"
+      - "pyproject.toml"
+
+jobs:
+  notify:
+    name: Fetch & Notify
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup uv
+        uses: astral-sh/setup-uv@v4
+        with:
+          enable-cache: true
+
+      - name: Install dependencies
+        run: uv sync --no-dev
+
+      - name: Run notifier
+        run: uv run trending-noti
+        env:
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          GITHUB_TOKEN: ${{ secrets.GH_TOKEN }} # optional, raises rate limit
+          REPO_LIMIT: "10"
+          TRENDING_SINCE: "daily"
